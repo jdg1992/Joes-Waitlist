@@ -225,7 +225,16 @@ button, input, a { font: inherit; }
   gap: 8px;
 }
 
-.card-actions .btn-primary { grid-column: 1 / -1; }
+.card-actions .btn-primary,
+.card-actions .btn-quiet { grid-column: 1 / -1; }
+
+.btn-quiet {
+  min-height: 44px;
+  background: transparent;
+  color: var(--ink);
+  border-color: #d9c8b4;
+  font-size: 0.95rem;
+}
 
 .btn {
   display: inline-flex;

@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   try {
     const result = await createParty(body);
     if (!result.ok) return json({ error: result.error }, 400);
-    return json({ parties: result.parties, texting: textingMode() }, 201);
+    return json({ parties: result.parties, party: result.party, texting: textingMode() }, 201);
   } catch (error) {
     console.error("create failed", error instanceof Error ? error.message : "error");
     return json({ error: "Could not add that party." }, 500);

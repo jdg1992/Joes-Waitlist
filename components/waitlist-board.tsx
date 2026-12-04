@@ -22,6 +22,8 @@ export function WaitlistBoard({
   const [now, setNow] = useState(initialNow);
   const [adding, setAdding] = useState(false);
   const [readyParty, setReadyParty] = useState<Party | null>(null);
+  const [joinedParty, setJoinedParty] = useState<Party | null>(null);
+  const [joinedSent, setJoinedSent] = useState(false);
   const [banner, setBanner] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
   const [undo, setUndo] = useState<UndoState | null>(null);
@@ -138,11 +140,13 @@ export function WaitlistBoard({
       window.location.href = "/login";
       return;
     }
-    const data = (await response.json().catch(() => null)) as { error?: string } | null;
-    if (!response.ok) {
+    const data = (await response.json().catch(() => null)) as { error?: string; party?: Party } | null;
+    if (!response.ok || !data?.party) {
       throw new Error(data?.error || "Could not add that party.");
     }
     setAdding(false);
+    setJoinedSent(false);
+    setJoinedParty(data.party);
     await refresh();
   }
 
@@ -185,6 +189,10 @@ export function WaitlistBoard({
                   setSentId(null);
                   setReadyParty(party);
                 }}
+                onJoined={() => {
+                  setJoinedSent(false);
+                  setJoinedParty(party);
+                }}
                 onSeat={() => void finish(party, "seat")}
                 onRemove={() => void finish(party, "remove")}
               />
@@ -200,6 +208,16 @@ export function WaitlistBoard({
         </div>
       </div>
       {adding ? <AddPartySheet onClose={() => setAdding(false)} onSave={addParty} /> : null}
+      {joinedParty ? (
+        <JoinedSheet
+          party={joinedParty}
+          texting={texting}
+          sent={joinedSent}
+          onClose={() => setJoinedParty(null)}
+          onSent={() => setJoinedSent(true)}
+          onError={setBanner}
+        />
+      ) : null}
       {readyParty ? (
         <ReadySheet
           party={readyParty}
@@ -232,6 +250,7 @@ function PartyCard({
   now,
   disabled,
   onReady,
+  onJoined,
   onSeat,
   onRemove,
 }: {
@@ -239,6 +258,7 @@ function PartyCard({
   now: number;
   disabled: boolean;
   onReady: () => void;
+  onJoined: () => void;
   onSeat: () => void;
   onRemove: () => void;
 }) {
@@ -277,6 +297,9 @@ function PartyCard({
         </button>
         <button type="button" className="btn btn-ghost" data-testid="remove" onClick={onRemove} disabled={disabled}>
           Remove
+        </button>
+        <button type="button" className="btn btn-quiet" data-testid="send-waitlist" onClick={onJoined} disabled={disabled}>
+          Send waitlist text
         </button>
       </div>
     </article>
@@ -451,6 +474,101 @@ function AddPartySheet({
           {busy ? "Adding…" : "Add to waitlist"}
         </button>
       </form>
+    </div>
+  );
+}
+
+function JoinedSheet({
+  party,
+  texting,
+  sent,
+  onClose,
+  onSent,
+  onError,
+}: {
+  party: Party;
+  texting: TextingMode;
+  sent: boolean;
+  onClose: () => void;
+  onSent: () => void;
+  onError: (message: string) => void;
+}) {
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  async function sendText() {
+    setSending(true);
+    try {
+      const response = await fetch(`/api/parties/${party.id}/joined`, { method: "POST" });
+      if (response.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
+      const data = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (!response.ok) {
+        onError(data?.error || "Could not send the text.");
+        return;
+      }
+      onSent();
+    } catch {
+      onError("Could not reach the server.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div
+        className="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="joined-title"
+        data-testid="joined-sheet"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="sheet-handle" />
+        <div className="sheet-head">
+          <h2 id="joined-title">On the list</h2>
+          <button type="button" className="btn-text" onClick={onClose}>
+            Close
+          </button>
+        </div>
+        <p className="sheet-who">{party.name}</p>
+        <p className="sheet-phone">{party.phoneDisplay}</p>
+        <p className="sheet-label">Text message</p>
+        <p className="bubble" data-testid="joined-message">
+          {party.joinedMessage}
+        </p>
+        {texting === "twilio" ? (
+          <button
+            type="button"
+            className="btn btn-primary"
+            data-testid="text-on-list"
+            onClick={() => void sendText()}
+            disabled={sending || sent}
+          >
+            {sent ? "Text sent" : sending ? "Sending…" : "Text them they're on the list"}
+          </button>
+        ) : (
+          <a className="btn btn-primary" href={party.joinedSmsHref} data-testid="text-on-list">
+            Text them they're on the list
+          </a>
+        )}
+        {sent ? <p className="sent">Text sent.</p> : null}
+        <p className="hint">
+          {texting === "twilio"
+            ? "This sends the message from your Twilio number."
+            : "This opens the Messages app on this phone with the text filled in. You still press send there. No texting account needed."}
+        </p>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { parseNewParty } from "./party-input";
 import { formatPhone } from "./phone";
-import { tableReadyMessage, tableReadySmsHref } from "./sms";
+import { joinedWaitlistMessage, joinedWaitlistSmsHref, tableReadyMessage, tableReadySmsHref } from "./sms";
 import type { Party } from "./types";
 import { getDb, ready } from "./db";
 
@@ -17,6 +17,8 @@ function toParty(row: Record<string, unknown>): Party {
     createdAt: Number(row.created_at),
     readyMessage: tableReadyMessage(name),
     smsHref: tableReadySmsHref(phone, name),
+    joinedMessage: joinedWaitlistMessage(name, Number(row.quoted_minutes)),
+    joinedSmsHref: joinedWaitlistSmsHref(phone, name, Number(row.quoted_minutes)),
   };
 }
 
@@ -47,18 +49,21 @@ export async function getWaitingParty(id: string): Promise<Party | null> {
 
 export async function createParty(
   input: unknown,
-): Promise<{ ok: true; parties: Party[] } | { ok: false; error: string }> {
+): Promise<{ ok: true; parties: Party[]; party: Party | null } | { ok: false; error: string }> {
   const parsed = parseNewParty(input);
   if (!parsed.ok) return parsed;
   await ready();
   const db = await getDb();
   const { name, phone, quotedMinutes, partySize } = parsed.value;
+  const id = crypto.randomUUID();
   await db.run(
     `INSERT INTO parties (id, name, phone, party_size, quoted_minutes, status, created_at)
      VALUES (?, ?, ?, ?, ?, 'waiting', ?)`,
-    [crypto.randomUUID(), name, phone, partySize, quotedMinutes, Date.now()],
+    [id, name, phone, partySize, quotedMinutes, Date.now()],
   );
-  return { ok: true, parties: await listParties() };
+  const parties = await listParties();
+  const party = parties.find((item) => item.id === id) ?? null;
+  return { ok: true, parties, party };
 }
 
 export async function closeParty(

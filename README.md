@@ -32,7 +32,7 @@ SEED_DEMO=false
 ## What the host does
 
 1. Sign in with the PIN. On a phone, the keypad is enough. The tablet stays signed in for 14 days.
-2. Tap **Add party**. Enter a name, a phone number, and the wait you quoted. Quick choices are 10, 15, 20, 30, and 45 minutes, or type another number. Party size is optional.
+2. Tap **Add party**. Enter a name, a phone number, and the wait you quoted. Quick choices are 10, 15, 20, 30, and 45 minutes, or type another number. Party size is optional. After you add them, **Text them they're on the list** opens Messages with a note that they are on the waitlist and the quoted wait. **Send waitlist text** on the card does the same thing if you skip it.
 3. The list runs oldest first. Each card shows the name, phone, quoted wait, the time they were added (New York time), and how long they have actually waited.
 4. When the real wait passes the quote, the card turns red and says **Past quote**.
 5. Tap **Table ready**. The message is:
@@ -66,7 +66,7 @@ node --input-type=module -e "import { randomBytes } from 'node:crypto'; console.
 
 Leave these unset and the app keeps using the phone's Messages app.
 
-When all three are set, **Table ready** sends the same message through Twilio instead of opening Messages:
+When all three are set, **Table ready** and **Text them they're on the list** send through Twilio instead of opening Messages:
 
 ```bash
 TWILIO_ACCOUNT_SID=AC...

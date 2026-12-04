@@ -3,7 +3,7 @@ import test from "node:test";
 import { parseNewParty } from "../lib/party-input";
 import { formatPhone, normalizePhone } from "../lib/phone";
 import { createSessionToken, hostPin, pinsMatch, verifyToken } from "../lib/session";
-import { tableReadyMessage, tableReadySmsHref } from "../lib/sms";
+import { joinedWaitlistMessage, joinedWaitlistSmsHref, tableReadyMessage, tableReadySmsHref } from "../lib/sms";
 import { textingMode } from "../lib/texting";
 import { formatAdded, formatWaited, isOverdue, waitedMinutes } from "../lib/time";
 
@@ -16,6 +16,24 @@ test("table-ready text uses the guest's first name", () => {
     tableReadyMessage("Priya Shah"),
     "Hi Priya, your table at Brooklyn Joes Pizza is ready! Please come to the host stand.",
   );
+});
+
+test("joined waitlist text includes the quoted wait and skips a missing one", () => {
+  const withQuote =
+    "Hi Sam, you're on the waitlist at Brooklyn Joes Pizza! Your quoted wait is about 15 minutes. We'll text you when your table is ready.";
+  assert.equal(joinedWaitlistMessage("Sam Rivera", 15), withQuote);
+  assert.equal(
+    joinedWaitlistMessage("Priya Shah", 1),
+    "Hi Priya, you're on the waitlist at Brooklyn Joes Pizza! Your quoted wait is about 1 minute. We'll text you when your table is ready.",
+  );
+  const withoutQuote =
+    "Hi Sam, you're on the waitlist at Brooklyn Joes Pizza! We'll text you when your table is ready.";
+  assert.equal(joinedWaitlistMessage("Sam", 0), withoutQuote);
+  assert.equal(joinedWaitlistMessage("Sam", null), withoutQuote);
+  assert.equal(joinedWaitlistMessage("Sam"), withoutQuote);
+  const href = joinedWaitlistSmsHref("+17185550148", "Sam Rivera", 15);
+  assert.equal(href.startsWith("sms:+17185550148?&body="), true);
+  assert.equal(decodeURIComponent(href.slice("sms:+17185550148?&body=".length)), withQuote);
 });
 
 test("sms link opens the host messaging app with that text", () => {
