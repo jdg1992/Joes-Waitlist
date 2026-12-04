@@ -10,4 +10,6 @@ export type Party = {
   createdAt: number;
   readyMessage: string;
   smsHref: string;
+  joinedMessage: string;
+  joinedSmsHref: string;
 };

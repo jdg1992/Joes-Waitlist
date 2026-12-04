@@ -43,6 +43,11 @@ test("parties stay in arrival order and leave the list when seated or removed", 
   assert.equal(isOverdue(sam.createdAt, sam.quotedMinutes), true);
   assert.equal(isOverdue(priya.createdAt, priya.quotedMinutes), false);
   assert.equal(sam.readyMessage, "Hi Sam, your table at Brooklyn Joes Pizza is ready! Please come to the host stand.");
+  assert.equal(
+    sam.joinedMessage,
+    "Hi Sam, you're on the waitlist at Brooklyn Joes Pizza! Your quoted wait is about 15 minutes. We'll text you when your table is ready.",
+  );
+  assert.equal(decodeURIComponent(sam.joinedSmsHref.split("?&body=")[1] ?? ""), sam.joinedMessage);
   assert.equal(sam.smsHref.startsWith("sms:+17185550148?&body="), true);
   assert.equal(decodeURIComponent(sam.smsHref.split("?&body=")[1] ?? ""), sam.readyMessage);
   assert.equal(seeded.length, 3);
@@ -68,6 +73,10 @@ test("parties stay in arrival order and leave the list when seated or removed", 
   assert.equal(
     lin.parties[0]?.readyMessage,
     "Hi Ada, your table at Brooklyn Joes Pizza is ready! Please come to the host stand.",
+  );
+  assert.equal(
+    lin.parties[0]?.joinedMessage,
+    "Hi Ada, you're on the waitlist at Brooklyn Joes Pizza! Your quoted wait is about 10 minutes. We'll text you when your table is ready.",
   );
 
   const adaId = lin.parties[0]?.id ?? "";
